@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Evolution</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .filters {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        select, input[type="date"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .chart-container {
+            margin-bottom: 30px;
+        }
+        .chart-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Portfolio Evolution</h1>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <label for="portfolio-select">Portfolio:</label>
+                <select id="portfolio-select">
+                    {% for portfolio in portfolios %}
+                    <option value="{{ portfolio.id }}" {% if portfolio.id == selected_portfolio_id %}selected{% endif %}>
+                        {{ portfolio.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="fecha-inicio">Start Date:</label>
+                <input type="date" id="fecha-inicio" value="{{ fecha_inicio }}" max="{{ fecha_fin }}">
+            </div>
+            
+            <div class="filter-group">
+                <label for="fecha-fin">End Date:</label>
+                <input type="date" id="fecha-fin" value="{{ fecha_fin }}" min="{{ fecha_inicio }}">
+            </div>
+            
+            <div class="filter-group">
+                <label>&nbsp;</label>
+                <button onclick="updateCharts()">Update</button>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-title">Portfolio Value (V<sub>t</sub>)</div>
+            <div id="value-chart"></div>
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-title">Asset Weights (w<sub>i,t</sub>)</div>
+            <div id="weights-chart"></div>
+        </div>
+    </div>
+
+    <script>
+        const colors = [
+            '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+            '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf',
+            '#aec7e8', '#ffbb78', '#98df8a', '#ff9896', '#c5b0d5',
+            '#c49c94', '#f7b6d2', '#c7c7c7'
+        ];
+
+        function validateDates() {
+            const start = document.getElementById('fecha-inicio').value;
+            const end = document.getElementById('fecha-fin').value;
+            
+            if (!start || !end) {
+                alert('Please select both start and end dates');
+                return false;
+            }
+            
+            if (start > end) {
+                alert('Start date must be before or equal to end date');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function syncDateInputs() {
+            const startInput = document.getElementById('fecha-inicio');
+            const endInput = document.getElementById('fecha-fin');
+            
+            startInput.max = endInput.value;
+            endInput.min = startInput.value;
+        }
+
+        async function fetchData() {
+            const portfolioId = document.getElementById('portfolio-select').value;
+            const fechaInicio = document.getElementById('fecha-inicio').value;
+            const fechaFin = document.getElementById('fecha-fin').value;
+            
+            const url = `/api/portfolio/${portfolioId}/?fecha_inicio=${fechaInicio}&fecha_fin=${fechaFin}`;
+            const response = await fetch(url);
+            return await response.json();
+        }
+
+        async function updateCharts() {
+            if (!validateDates()) return;
+            
+            const data = await fetchData();
+            
+            const dates = data.data.map(d => d.date);
+            const values = data.data.map(d => d.value);
+            
+            const valueTrace = {
+                x: dates,
+                y: values,
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Portfolio Value',
+                line: { color: '#007bff', width: 2 }
+            };
+            
+            const valueLayout = {
+                autosize: true,
+                margin: { l: 100, r: 20, t: 30, b: 50 },
+                xaxis: { title: 'Date' },
+                yaxis: { title: 'Value (USD)', tickformat: ',.0f' },
+                hovermode: 'x unified'
+            };
+            
+            Plotly.newPlot('value-chart', [valueTrace], valueLayout, { responsive: true });
+            
+            const assetNames = data.data[0].weights.map(w => w.asset);
+            const weightTraces = assetNames.map((asset, i) => ({
+                x: dates,
+                y: data.data.map(d => d.weights.find(w => w.asset === asset).weight),
+                type: 'scatter',
+                mode: 'lines',
+                name: asset,
+                stackgroup: 'one',
+                line: { color: colors[i % colors.length] }
+            }));
+            
+            const weightsLayout = {
+                autosize: true,
+                margin: { l: 60, r: 20, t: 30, b: 80 },
+                xaxis: { title: 'Date' },
+                yaxis: { title: 'Weight', tickformat: '.0%', range: [0, 1] },
+                hovermode: 'x unified',
+                legend: { orientation: 'h', y: -0.3 }
+            };
+            
+            Plotly.newPlot('weights-chart', weightTraces, weightsLayout, { responsive: true });
+        }
+
+        document.getElementById('fecha-inicio').addEventListener('change', syncDateInputs);
+        document.getElementById('fecha-fin').addEventListener('change', syncDateInputs);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            syncDateInputs();
+            updateCharts();
+        });
+    </script>
+</body>
+</html>
