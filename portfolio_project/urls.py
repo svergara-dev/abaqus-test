@@ -19,6 +19,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from portfolios.api.views import PortfolioDataView
+from portfolios.views import portfolio_chart_view
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -26,5 +27,10 @@ urlpatterns = [
         "api/portfolio/<int:portfolio_id>/",
         PortfolioDataView.as_view(),
         name="portfolio-data",
+    ),
+    path(
+        "portfolio/chart/",
+        portfolio_chart_view,
+        name="portfolio-chart",
     ),
 ]
