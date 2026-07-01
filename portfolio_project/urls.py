@@ -16,8 +16,15 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+
+from portfolios.api.views import PortfolioDataView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path(
+        "api/portfolio/<int:portfolio_id>/",
+        PortfolioDataView.as_view(),
+        name="portfolio-data",
+    ),
 ]
