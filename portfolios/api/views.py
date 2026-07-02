@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 from portfolios.models import Portfolio
 from portfolios.selectors.portfolio import get_portfolio_value
 
-from .serializers import PortfolioResponseSerializer
+from .serializers import PortfolioFilterSerializer, PortfolioResponseSerializer
 
 
 class PortfolioDataView(APIView):
@@ -17,15 +17,15 @@ class PortfolioDataView(APIView):
     - fecha_fin: End date (YYYY-MM-DD)
     """
 
-    def get(self, request, portfolio_id):
-        start_date = request.query_params.get("fecha_inicio")
-        end_date = request.query_params.get("fecha_fin")
+    class FilterSerializer(PortfolioFilterSerializer):
+        pass
 
-        if not start_date or not end_date:
-            return Response(
-                {"error": "fecha_inicio and fecha_fin are required"},
-                status=400,
-            )
+    def get(self, request, portfolio_id):
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        start_date = filters_serializer.validated_data["fecha_inicio"]
+        end_date = filters_serializer.validated_data["fecha_fin"]
 
         try:
             portfolio = Portfolio.objects.get(id=portfolio_id)

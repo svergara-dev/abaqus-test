@@ -1,6 +1,11 @@
 from rest_framework import serializers
 
 
+class PortfolioFilterSerializer(serializers.Serializer):
+    fecha_inicio = serializers.DateField(required=True)
+    fecha_fin = serializers.DateField(required=True)
+
+
 class AssetWeightSerializer(serializers.Serializer):
     asset = serializers.CharField()
     weight = serializers.FloatField()
