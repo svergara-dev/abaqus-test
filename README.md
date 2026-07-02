@@ -30,6 +30,32 @@ Django-based investment portfolio tracker. Load asset prices from Excel, compute
 
 **Query params:** `fecha_inicio`, `fecha_fin` (YYYY-MM-DD)
 
+### Example
+
+```bash
+curl "http://127.0.0.1:8000/api/portfolio/1/?fecha_inicio=2022-02-15&fecha_fin=2022-02-20"
+```
+
+**Response:**
+```json
+{
+  "portfolio": "Portfolio 1",
+  "portfolio_id": 1,
+  "start_date": "2022-02-15",
+  "end_date": "2022-02-20",
+  "data": [
+    {
+      "date": "2022-02-15",
+      "value": 1000000000.0,
+      "weights": [
+        {"asset": "EEUU", "weight": 0.28},
+        {"asset": "Europa", "weight": 0.087}
+      ]
+    }
+  ]
+}
+```
+
 ## Charts
 
 Access: `http://127.0.0.1:8000/portfolio/chart/`
