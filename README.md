@@ -5,9 +5,9 @@ Django-based investment portfolio tracker. Load asset prices from Excel, compute
 ## Tech Stack
 
 - Python 3.x, Django, Django REST Framework
-- SQLite3 (development), PostgreSQL (production)
+- SQLite3 (development)
 - openpyxl, pandas, Plotly
-- pytest-django
+- pytest-django, factory_boy
 
 ## Setup
 
@@ -96,10 +96,24 @@ abaqus-test/
 ├── portfolios/
 │   ├── models.py
 │   ├── views.py
+│   ├── admin.py
+│   ├── apps.py
 │   ├── api/
+│   │   ├── urls.py
+│   │   ├── views.py
+│   │   └── serializers.py
 │   ├── selectors/
+│   ├── actions/
+│   ├── management/
+│   │   └── commands/
+│   │       └── load_data.py
 │   ├── templates/
 │   └── tests/
+│       ├── factories.py
+│       ├── api/
+│       ├── selectors/
+│       ├── models/
+│       └── management/
 ├── data/
 │   └── datos.xlsx
 └── requirements.txt
